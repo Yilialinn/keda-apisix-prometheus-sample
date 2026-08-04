@@ -1,0 +1,56 @@
+fullnameOverride: apisix
+
+image:
+  repository: apache/apisix
+  tag: 3.17.0-ubuntu
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  externalTrafficPolicy: ""
+
+control:
+  enabled: false
+
+apisix:
+  admin:
+    enabled: false
+
+  prometheus:
+    enabled: true
+    path: /apisix/prometheus/metrics
+    metricPrefix: apisix_
+    containerPort: 9091
+
+  plugins:
+    - prometheus
+    - proxy-rewrite
+
+  deployment:
+    mode: standalone
+    role: data_plane
+    standalone:
+      config: |
+        services:
+          - id: keda-demo
+            name: keda-demo
+            upstream:
+              type: roundrobin
+              nodes:
+                "keda-demo-backend.keda-apisix-demo.svc.cluster.local:80": 1
+            plugins:
+              prometheus: {}
+        routes:
+          - id: keda-demo-route
+            name: keda-demo-route
+            uri: /demo
+            service_id: keda-demo
+            plugins:
+              proxy-rewrite:
+                uri: /
+        #END
+
+etcd:
+  enabled: false

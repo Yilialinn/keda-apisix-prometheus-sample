@@ -1,0 +1,30 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: keda-demo-backend
+  namespace: keda-apisix-demo
+  labels:
+    app.kubernetes.io/part-of: keda-apisix-prometheus-sample
+spec:
+  scaleTargetRef:
+    name: keda-demo-backend
+  pollingInterval: 5
+  cooldownPeriod: 30
+  minReplicaCount: 0
+  maxReplicaCount: 5
+  advanced:
+    restoreToOriginalReplicaCount: true
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 30
+  triggers:
+    - type: prometheus
+      metricType: AverageValue
+      metadata:
+        serverAddress: http://prometheus.keda-apisix-demo.svc.cluster.local:9090
+        query: sum(rate(apisix_http_status{service="keda-demo"}[1m])) or vector(0)
+        threshold: "2"
+        activationThreshold: "0.5"
+        ignoreNullValues: "false"
+        timeout: "3000"
